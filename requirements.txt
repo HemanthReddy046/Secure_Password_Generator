@@ -1,0 +1,19 @@
+# Secure Password Generator Dependencies
+# Core dependencies for the password generator application
+
+# Clipboard functionality
+pyperclip>=1.8.2
+
+# Testing framework
+pytest>=7.0.0
+
+# GUI framework (included with Python)
+# tkinter - Standard library, no installation needed
+
+# Security (Python standard library)
+# secrets - Standard library, no installation needed
+
+# Development dependencies (optional)
+# pytest-cov>=3.0.0  # For test coverage
+# black>=22.0.0  # Code formatting
+# flake8>=4.0.0  # Code linting
