@@ -1,14 +1,15 @@
 # Secure Password Generator Dependencies
 # Core dependencies for the password generator application
 
-# Clipboard functionality
+# Web framework for deployment
+Flask>=2.3.0
+gunicorn>=21.2.0
+
+# Original desktop app dependencies (optional)
 pyperclip>=1.8.2
 
 # Testing framework
 pytest>=7.0.0
-
-# GUI framework (included with Python)
-# tkinter - Standard library, no installation needed
 
 # Security (Python standard library)
 # secrets - Standard library, no installation needed

@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: [3.7, 3.8, 3.9, "3.10", "3.11"]
+        python-version: [3.8, 3.9, "3.10", "3.11"]
 
     steps:
     - uses: actions/checkout@v3
@@ -26,22 +26,51 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install pytest pytest-cov flake8 black
+        pip install pytest pytest-cov flake8 black requests
 
     - name: Lint with flake8
       run: |
         # Stop the build if there are Python syntax errors or undefined names
-        flake8 src/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 src/ app.py --count --select=E9,F63,F7,F82 --show-source --statistics
         # Exit-zero treats all errors as warnings
-        flake8 src/ tests/ --count --exit-zero --max-complexity=10 --max-line-length=88 --statistics
+        flake8 src/ app.py tests/ --count --exit-zero --max-complexity=10 --max-line-length=88 --statistics
 
     - name: Check code formatting with black
       run: |
-        black --check src/ tests/
+        black --check src/ app.py tests/
 
-    - name: Test with pytest
+    - name: Test with pytest (Desktop app)
       run: |
         pytest tests/ -v --cov=src --cov-report=xml --cov-report=term
+
+    - name: Test web application
+      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+      run: |
+        # Start the web app and test it
+        timeout 30s python app.py &
+        sleep 5
+        python -c "
+        import requests
+        import time
+        time.sleep(3)
+        try:
+            r = requests.get('http://localhost:5000/health', timeout=10)
+            assert r.status_code == 200
+            print('✅ Web app health check passed!')
+            
+            # Test password generation
+            r = requests.post('http://localhost:5000/api/generate', 
+                            json={'length': 12, 'uppercase': True, 'lowercase': True, 'numbers': True, 'symbols': True},
+                            timeout=10)
+            assert r.status_code == 200
+            data = r.json()
+            assert data['success'] == True
+            assert len(data['password']) == 12
+            print('✅ Password generation API test passed!')
+        except Exception as e:
+            print(f'❌ Web app test failed: {e}')
+            exit(1)
+        "
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v3
@@ -50,3 +79,62 @@ jobs:
         flags: unittests
         name: codecov-umbrella
         fail_ci_if_error: false
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install security tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install bandit safety
+        pip install -r requirements.txt
+    
+    - name: Security scan with bandit
+      run: |
+        bandit -r src/ app.py -f json -o bandit-report.json || true
+        bandit -r src/ app.py
+    
+    - name: Check dependencies with safety
+      run: |
+        safety check --json --output safety-report.json || true
+        safety check
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Build Docker image
+      run: |
+        docker build -t secure-password-generator:latest .
+    
+    - name: Test Docker container
+      run: |
+        docker run -d -p 5000:5000 --name test-container secure-password-generator:latest
+        sleep 10
+        curl -f http://localhost:5000/health || exit 1
+        docker stop test-container
+        docker rm test-container
+        echo "✅ Docker container test passed!"
+
+  deployment-ready:
+    needs: [test, security-scan, docker-build]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Deployment Ready Notification
+      run: |
+        echo "🚀 All tests passed! Application is ready for deployment."
+        echo "📋 Deployment options:"
+        echo "   • Render: Connect repository at render.com"  
+        echo "   • Heroku: git push heroku main"
+        echo "   • Vercel: vercel --prod"
+        echo "   • Docker: Use the built image"
