@@ -186,12 +186,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - The Tkinter community for GUI development resources
 - Security researchers who emphasize the importance of cryptographically secure password generation
 
-## 📧 Contact
-
-**Project Developer**: Portfolio Project  
-**GitHub**: [@YOUR_USERNAME](https://github.com/YOUR_USERNAME)  
-**LinkedIn**: [Your LinkedIn Profile](https://linkedin.com/in/yourprofile)
-
----
 
 ⭐ **Star this repository if it helped you create secure passwords!**# Secure_Password_Generator
